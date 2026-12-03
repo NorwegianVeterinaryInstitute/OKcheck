@@ -187,6 +187,7 @@ make_heading <- function(
 }
 
 render_code_table <- function(
+    data_list,
     variable,
     heading,
     accepted = NULL,
@@ -218,14 +219,17 @@ render_code_table <- function(
 <!-- Count hensiktkoder -->
 ```{r hensiktkode, echo=FALSE}
 
+heading = make_heading(
+  table_no = 1,
+  variable_name = "Hensiktkoder",
+  purpose = purpose,
+  aar = aar
+)
+
 render_code_table(
+  data_list = data_list,
   variable = "hensiktkode",
-  heading = make_heading(
-    table_no = 1,
-    variable_name = "Hensiktkoder",
-    purpose = purpose,
-    aar = aar
-  ),
+  heading = heading,
   accepted = hensikt2select,
   excluded = hensikt2delete
 )
@@ -234,15 +238,17 @@ render_code_table(
 
 <!-- Count utbruddnr -->
 ```{r utbruddnr, echo=FALSE}
+heading = make_heading(
+  table_no = 2,
+  variable_name = "Utbruddnummer",
+  purpose = purpose,
+  aar = aar
+)
 
 render_code_table(
+  data_list = data_list,
   variable = "utbruddnr",
-  heading = make_heading(
-    table_no = 2,
-    variable_name = "Utbruddnummer",
-    purpose = purpose,
-    aar = aar
-  ),
+  heading = heading,
   accepted = utbrudd2select
 )
 
@@ -250,15 +256,17 @@ render_code_table(
 
 <!-- Count metodekoder -->
 ```{r metodekode, echo=FALSE}
+heading = make_heading(
+  table_no = 3,
+  variable_name = "Metodekoder",
+  purpose = purpose,
+  aar = aar
+)
 
 render_code_table(
+  data_list = data_list,
   variable = "metodekode",
-  heading = make_heading(
-    table_no = 3,
-    variable_name = "Metodekoder",
-    purpose = purpose,
-    aar = aar
-  ),
+  heading = heading,
   accepted = metode2select
 )
 
@@ -266,15 +274,17 @@ render_code_table(
 
 <!-- Count konklusjonsanalyttkoder -->
 ```{r konkl_analyttkode, echo=FALSE}
+heading = make_heading(
+  table_no = 4,
+  variable_name = "Konklusjonsanalyttkoder",
+  purpose = purpose,
+  aar = aar
+)
 
 render_code_table(
+  data_list = data_list,
   variable = "konkl_analyttkode",
-  heading = make_heading(
-    table_no = 4,
-    variable_name = "Konklusjonsanalyttkoder",
-    purpose = purpose,
-    aar = aar
-  ),
+  heading = heading,
   accepted = analytt2select,
   excluded = analytt2delete
 )
@@ -283,15 +293,17 @@ render_code_table(
 
 <!-- Count resultatanalyttkoder -->
 ```{r res_analyttkode, echo=FALSE}
+heading = make_heading(
+  table_no = 5,
+  variable_name = "Resultatanalyttkoder",
+  purpose = purpose,
+  aar = aar
+)
 
 render_code_table(
+  data_list = data_list,
   variable = "res_analyttkode",
-  heading = make_heading(
-    table_no = 5,
-    variable_name = "Resultatanalyttkoder",
-    purpose = purpose,
-    aar = aar
-  ),
+  heading = heading,
   accepted = analytt2select,
   excluded = analytt2delete
 )
@@ -300,69 +312,54 @@ render_code_table(
 
 <!-- Count artkoder -->
 ```{r artkode, echo=FALSE}
+heading = make_heading(
+  table_no = 6,
+  variable_name = "Artskoder",
+  purpose = purpose,
+  aar = aar
+)
+
+prepare_artkode_data <- function(dat) {
+
+  if (!("artkode" %in% names(dat))) {
+    return(dat)
+  }
+
+  if (nrow(dat) == 0) {
+    return(dat)
+  }
+
+  dat |>
+    NVIpjsr::add_PJS_code_description(
+      translation_table = PJS_codes_2_text,
+      PJS_variable_type = "auto",
+      code_colname = "artkode",
+      new_column = "auto",
+      position = "last"
+    ) |>
+    NVIpjsr::add_PJS_code_description(
+      translation_table = PJS_codes_2_text,
+      PJS_variable_type = "artrase",
+      code_colname = "art",
+      new_column = "artkode",
+      backward = TRUE,
+      position = "last",
+      overwrite = TRUE
+    )
+}
+
+art_data_list <- lapply(
+  data_list,
+  prepare_artkode_data
+)
 
 render_code_table(
+  data_list = art_data_list,
   variable = "artkode",
-  heading = make_heading(
-    table_no = 6,
-    variable_name = "Artskoder",
-    purpose = purpose,
-    aar = aar
-  ),
+  heading = heading,
   accepted = analytt2select,
   excluded = analytt2delete
 )
-
-# prepare_artkode_data <- function(dat) {
-# 
-#   if (!("artkode" %in% names(dat))) {
-#     return(dat)
-#   }
-# 
-#   if (nrow(dat) == 0) {
-#     return(dat)
-#   }
-# 
-#   dat |>
-#     NVIpjsr::add_PJS_code_description(
-#       translation_table = PJS_codes_2_text,
-#       PJS_variable_type = "auto",
-#       code_colname = "artkode",
-#       new_column = "auto",
-#       position = "last"
-#     ) |>
-#     NVIpjsr::add_PJS_code_description(
-#       translation_table = PJS_codes_2_text,
-#       PJS_variable_type = "artrase",
-#       code_colname = "art",
-#       new_column = "artkode",
-#       backward = TRUE,
-#       position = "last",
-#       overwrite = TRUE
-#     )
-# }
-# 
-# art_data_list <- lapply(
-#   data_list,
-#   prepare_artkode_data
-# )
-# 
-# ktr <- combine_code_counts(
-#   data_list = art_data_list,
-#   variable = "artkode",
-#   accepted = art2select,
-#   translation_table = PJS_codes_2_text
-# )
-# 
-# OKcheck::knit_table_if_data(
-#   data = ktr,
-#   heading = make_heading(
-#     table_no = 6,
-#     variable_name = "Artskoder",
-#     purpose = purpose,
-#     aar = aar
-#   )
-# )
 
 ```
 

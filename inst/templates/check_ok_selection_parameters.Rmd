@@ -58,7 +58,7 @@ heading <- paste("<br/> <br/>",
                  "selekteres for, bør den inkluderes i seleksjonsparametrene. </h5>")
 
 # Counts the number of unique rows at sak-level in the dataset with hensiktkode
-ktr <- OKcheck::count_PJScodes(PJSdata = PJSdata, 
+ktr <- OKcheck::count_PJScodes(PJSdata = data, 
                                variable = "hensiktkode", 
                                accepted = hensikt2select,
                                excluded = hensikt2delete,
@@ -82,7 +82,7 @@ heading <- paste("<br/> <br/>",
                  "selekteres for, bør den inkluderes i seleksjonsparametrene. </h5>")
 
 # Counts the number of unique rows at metode-level in the dataset with metodekode
-ktr <- OKcheck::count_PJScodes(PJSdata = PJSdata, 
+ktr <- OKcheck::count_PJScodes(PJSdata = data, 
                                variable = "metodekode", 
                                accepted = metode2select,
                                translation_table = PJS_codes_2_text)
@@ -105,7 +105,7 @@ heading <- paste("<br/> <br/>",
                  "selekteres for, bør den inkluderes i seleksjonsparametrene. </h5>")
 
 # Counts the number of unique rows at prove-konklusjon-level in the dataset with konklusjonsanalyttkode
-ktr <- OKcheck::count_PJScodes(PJSdata = PJSdata,
+ktr <- OKcheck::count_PJScodes(PJSdata = data,
                                variable = "konkl_analyttkode",
                                accepted = analytt2select, 
                                excluded = analytt2delete,
@@ -130,12 +130,14 @@ heading <- paste("<br/> <br/>",
                  "selekteres for, bør den inkluderes i seleksjonsparametrene. </h5>")
 
 # Removes breed from artkode
-PJSdata <- PJSdata  |> 
-  NVIpjsr::add_PJS_code_description(PJS_variable_type = "auto",
+data <- data  |> 
+  NVIpjsr::add_PJS_code_description(translation_table = PJS_codes_2_text,
+                                    PJS_variable_type = "auto",
                                     code_colname = "artkode",
                                     new_column = "auto",
                                     position = "last") |> 
-  NVIpjsr::add_PJS_code_description(PJS_variable_type = "artrase",
+  NVIpjsr::add_PJS_code_description(translation_table = PJS_codes_2_text,
+                                    PJS_variable_type = "artrase",
                                     code_colname = "art",
                                     new_column = "artkode",
                                     backward = TRUE,
@@ -143,7 +145,7 @@ PJSdata <- PJSdata  |>
                                     overwrite = TRUE)
 
 # Counts the number of unique rows at prove-level in the dataset with artkode
-ktr <- OKcheck::count_PJScodes(PJSdata = PJSdata,
+ktr <- OKcheck::count_PJScodes(PJSdata = data,
                                variable = "artkode",
                                accepted = art2select,
                                translation_table = PJS_codes_2_text)

@@ -14,7 +14,7 @@ several data frames lik PJSrawdata. It should replace
 
 ## Other changes:
 
--
+- Changed lisence to Apache lisence 2.0.
 
 
 ## BREAKING CHANGES:

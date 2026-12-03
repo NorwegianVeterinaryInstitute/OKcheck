@@ -1,0 +1,374 @@
+---
+output:
+  html_document:
+    keep_md: yes
+params: 
+  data: 
+  purpose: "ok_art_sykdom"
+  aar: "`r as.numeric(format(Sys.Date(), '%Y')) - 1`"
+  selection_parameters: 
+title: "`r paste('Kontroll av seleksjonsparameterne for:', params$purpose, paste(unique(c(range(params$aar))), collapse = ' - '))`"
+---
+```{r set_options, echo=FALSE, cache=FALSE, clean=FALSE}
+linewidth <- getOption("width")
+options(width = 1000)
+```
+
+```{r setup, include=FALSE}
+# SET UP R ENVIRONMENT
+# Attach packages
+library(OKcheck)
+library(NVIpjsr)
+
+# Import support data
+# Translation table for PJS-codes
+PJS_codes_2_text <- NVIpjsr::read_PJS_codes_2_text()
+PJS_codes_2_text[which(nchar(PJS_codes_2_text$navn) >= 101), "navn"] <- 
+  paste(substr(PJS_codes_2_text[which(nchar(PJS_codes_2_text$navn) >= 101), "navn"], 1, 96), " ...")
+
+# Import variables input as parameter to the Rmd-file
+raw_data <- params$data
+
+# Accept either:
+# 1. a single data frame
+# 2. a named list of data frames
+if (inherits(raw_data, "data.frame")) {
+  data_list <- list(data = raw_data)
+} else if (
+  is.list(raw_data) &&
+  all(vapply(raw_data, inherits, logical(1), what = "data.frame"))
+) {
+  data_list <- raw_data
+  if (is.null(names(data_list))) {
+    names(data_list) <- paste0(
+      "dataset_",
+      seq_along(data_list)
+    )
+  }
+  empty_names <- names(data_list) == ""
+  names(data_list)[empty_names] <- paste0(
+    "dataset_",
+    which(empty_names)
+  )
+  
+} else {
+  stop(
+    "'params$data' must be either a data.frame ",
+    "or a list of data.frames."
+  )
+}
+data_list <- lapply(data_list, as.data.frame)
+purpose <- params$purpose
+aar <- params$aar
+
+
+# selection_parameters should be a list built by NVIdb::set_disease_parameters or built similarly manually
+selection_parameters <- params$selection_parameters
+hensikt2select <- selection_parameters$hensikt2select
+hensikt2delete <- selection_parameters$hensikt2delete
+utbrudd2select <- selection_parameters$utbrudd2select
+metode2select <- selection_parameters$metode2select
+analytt2select <- selection_parameters$analytt2select
+analytt2delete <- selection_parameters$analytt2delete
+art2select <- selection_parameters$art2select
+
+knitr::opts_chunk$set(echo = TRUE)
+
+```
+
+```{r helper_functions, include=FALSE}
+
+combine_code_counts <- function(
+    data_list,
+    variable,
+    accepted = NULL,
+    excluded = NULL,
+    translation_table = NULL
+) {
+  
+  res_list <- lapply(names(data_list), function(dataset_name) {
+    
+    dat <- data_list[[dataset_name]]
+    
+    if (!(variable %in% names(dat))) {
+      return(NULL)
+    }
+    
+    # count_PJScodes() expected output:
+    #   <code variable>
+    #   <description column>
+    #   n_obs
+    #   accepted
+    #
+    # Example:
+    #   hensiktkode, hensikt, n_obs, accepted
+    #   metodekode, metode, n_obs, accepted
+    #   utbruddnr, utbrudd, n_obs, accepted
+    tmp <- OKcheck::count_PJScodes(
+      PJSdata = dat,
+      variable = variable,
+      accepted = accepted,
+      excluded = excluded,
+      translation_table = translation_table
+    )
+    
+    if (nrow(tmp) == 0) {
+      return(NULL)
+    }
+    
+    names(tmp)[names(tmp) == "n_obs"] <- dataset_name
+    
+    tmp
+    
+  })
+  
+  res_list <- Filter(Negate(is.null), res_list)
+  
+  if (length(res_list) == 0) {
+    return(data.frame())
+  }
+  
+  description_col <- setdiff(
+    names(res_list[[1]]),
+    c(variable, "accepted", names(data_list))
+  )
+  
+  merge_cols <- c(
+    variable,
+    description_col,
+    "accepted"
+  )
+  
+  Reduce(
+    function(x, y) {
+      merge(
+        x,
+        y,
+        by = merge_cols,
+        all = TRUE
+      )
+    },
+    res_list
+  )
+}
+
+
+make_heading <- function(
+    table_no,
+    variable_name,
+    purpose,
+    aar
+) {
+  
+  paste(
+    "<br/><br/>",
+    paste0(
+      "<h4>Tabell ",
+      table_no,
+      ". ",
+      variable_name,
+      " registrert i data for ",
+      purpose,
+      " ",
+      paste(unique(c(min(aar), max(aar))),
+            collapse = " - "),
+      ".</h4>"
+    ),
+    paste0(
+      "<h5>",
+      "'N obs' angir antall ganger koden er benyttet. ",
+      "Hver numeriske kolonne representerer ett datasett. ",
+      "Hvis kolonnen 'Accepted' er inkludert betyr verdien 1 ",
+      "at koden inngår i seleksjons- eller eksklusjons-",
+      "parameterne.",
+      "</h5>"
+    )
+  )
+}
+
+render_code_table <- function(
+    variable,
+    heading,
+    accepted = NULL,
+    excluded = NULL,
+    translation_table = PJS_codes_2_text
+) {
+  
+  ktr <- combine_code_counts(
+    data_list = data_list,
+    variable = variable,
+    accepted = accepted,
+    excluded = excluded,
+    translation_table = translation_table
+  )
+  
+  OKcheck::knit_table_if_data(
+    data = ktr,
+    heading = heading
+  )
+}
+
+```
+
+```{r, include = FALSE}
+## Kontroll av seleksjonsparameterne for: `r purpose` `r paste(unique(c(min(aar), max(aar))), collapse = " - ")` per `r format(Sys.Date(), "%d.%m.%Y")`
+
+```
+
+<!-- Count hensiktkoder -->
+```{r hensiktkode, echo=FALSE}
+
+render_code_table(
+  variable = "hensiktkode",
+  heading = make_heading(
+    table_no = 1,
+    variable_name = "Hensiktkoder",
+    purpose = purpose,
+    aar = aar
+  ),
+  accepted = hensikt2select,
+  excluded = hensikt2delete
+)
+
+```
+
+<!-- Count utbruddnr -->
+```{r utbruddnr, echo=FALSE}
+
+render_code_table(
+  variable = "utbruddnr",
+  heading = make_heading(
+    table_no = 2,
+    variable_name = "Utbruddnummer",
+    purpose = purpose,
+    aar = aar
+  ),
+  accepted = utbrudd2select
+)
+
+```
+
+<!-- Count metodekoder -->
+```{r metodekode, echo=FALSE}
+
+render_code_table(
+  variable = "metodekode",
+  heading = make_heading(
+    table_no = 3,
+    variable_name = "Metodekoder",
+    purpose = purpose,
+    aar = aar
+  ),
+  accepted = metode2select
+)
+
+```
+
+<!-- Count konklusjonsanalyttkoder -->
+```{r konkl_analyttkode, echo=FALSE}
+
+render_code_table(
+  variable = "konkl_analyttkode",
+  heading = make_heading(
+    table_no = 4,
+    variable_name = "Konklusjonsanalyttkoder",
+    purpose = purpose,
+    aar = aar
+  ),
+  accepted = analytt2select,
+  excluded = analytt2delete
+)
+
+```
+
+<!-- Count resultatanalyttkoder -->
+```{r res_analyttkode, echo=FALSE}
+
+render_code_table(
+  variable = "res_analyttkode",
+  heading = make_heading(
+    table_no = 5,
+    variable_name = "Resultatanalyttkoder",
+    purpose = purpose,
+    aar = aar
+  ),
+  accepted = analytt2select,
+  excluded = analytt2delete
+)
+
+```
+
+<!-- Count artkoder -->
+```{r artkode, echo=FALSE}
+
+render_code_table(
+  variable = "artkode",
+  heading = make_heading(
+    table_no = 6,
+    variable_name = "Artskoder",
+    purpose = purpose,
+    aar = aar
+  ),
+  accepted = analytt2select,
+  excluded = analytt2delete
+)
+
+# prepare_artkode_data <- function(dat) {
+# 
+#   if (!("artkode" %in% names(dat))) {
+#     return(dat)
+#   }
+# 
+#   if (nrow(dat) == 0) {
+#     return(dat)
+#   }
+# 
+#   dat |>
+#     NVIpjsr::add_PJS_code_description(
+#       translation_table = PJS_codes_2_text,
+#       PJS_variable_type = "auto",
+#       code_colname = "artkode",
+#       new_column = "auto",
+#       position = "last"
+#     ) |>
+#     NVIpjsr::add_PJS_code_description(
+#       translation_table = PJS_codes_2_text,
+#       PJS_variable_type = "artrase",
+#       code_colname = "art",
+#       new_column = "artkode",
+#       backward = TRUE,
+#       position = "last",
+#       overwrite = TRUE
+#     )
+# }
+# 
+# art_data_list <- lapply(
+#   data_list,
+#   prepare_artkode_data
+# )
+# 
+# ktr <- combine_code_counts(
+#   data_list = art_data_list,
+#   variable = "artkode",
+#   accepted = art2select,
+#   translation_table = PJS_codes_2_text
+# )
+# 
+# OKcheck::knit_table_if_data(
+#   data = ktr,
+#   heading = make_heading(
+#     table_no = 6,
+#     variable_name = "Artskoder",
+#     purpose = purpose,
+#     aar = aar
+#   )
+# )
+
+```
+
+
+```{r set-options, echo=FALSE, cache=FALSE, clean=FALSE}
+options(width = unlist(linewidth))
+```
+
+

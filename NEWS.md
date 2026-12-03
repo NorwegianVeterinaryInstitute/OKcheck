@@ -2,12 +2,14 @@
 
 ## New features:
 
--
+- Created rmarkdown "check_selection_parameters.Rmd" that accepts a list with 
+several data frames lik PJSrawdata. It should replace 
+"check_ok_selection_parameters.Rmd".
 
 
 ## Bug fixes:
 
--
+- Fixed translation from breed to species in "check_ok_selection_parameters.Rmd".
 
 
 ## Other changes:

@@ -107,6 +107,18 @@ count_PJScodes <- function(PJSdata,
     used_codes <- used_codes |>
       dplyr::rowwise() |>
       dplyr::mutate(accepted = max(unlist(lapply(acceptedx, grep, x = used_code)), 0))
+    # Alternative code from co-pilot
+    # used_codes$accepted <- apply(used_codes, 1, function(row) {
+    #   # extract the values from the row
+    #   used_code <- row[["used_code"]]
+    #   acceptedx <- row[["acceptedx"]]
+    #
+    #   # run grep over each element of acceptedx
+    #   matches <- unlist(lapply(acceptedx, grep, x = used_code))
+    #
+    # # return max or 0 if no match
+    # if (length(matches) == 0) 0 else max(matches)
+    # })
 
     used_codes$accepted <- +(as.logical(used_codes$accepted))
     colnames(used_codes)[colnames(used_codes) == "used_code"] <- variable
